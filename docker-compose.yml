@@ -1,0 +1,50 @@
+x-runtime: &runtime
+  image: signal-digest:local
+  build: .
+  init: true
+  environment:
+    NODE_ENV: production
+    PORT: 3000
+    MONGO_URI: mongodb://mongo:27017/signal_digest
+    REDIS_URL: redis://redis:6379
+    ALLOW_DEMO_KEY: ${ALLOW_DEMO_KEY:-true}
+    USER_API_KEYS: ${USER_API_KEYS:-}
+  depends_on:
+    mongo:
+      condition: service_healthy
+
+services:
+  api:
+    <<: *runtime
+    command: ["npm", "start"]
+    ports:
+      - "3000:3000"
+
+  worker:
+    <<: *runtime
+    command: ["npm", "run", "worker"]
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mongo-data:
