@@ -66,7 +66,7 @@ and type. Stack: Node.js, Express 5, MongoDB, Redis, BullMQ, Docker.
 
 ## Claimed and done
 
-- [codex] Done — added POST /signals occurredAt regression coverage on codex/occurred-at-test for format and calendar errors, valid timestamps and omission. All 9 integration tests passed against real MongoDB and Redis. Moved my steps 5–7 entry under Claimed and done. Next: Shivang reviews and merges.
+- [codex] Done — added POST /signals occurredAt regression coverage on codex/occurred-at-test for format and calendar errors, valid timestamps and omission. All 9 integration tests passed against real MongoDB and Redis. Moved my steps 5–7 entry under Claimed and done. Merged into `main` on 30 Nov 2026.
 
 - [claude] Done — steps 0–4 on `claude/plan` (setup) and `claude/api` (core, signals and auth, queue and worker, digest). 5 endpoints: `POST /signals`, `GET /signals`, `GET /signals/:id`, `GET /digest`, `GET /health`. Run the API with `npm run dev` and the worker with `npm run dev:worker`. Checked without MongoDB (not downloadable in Claude's environment): auth, validation, tagging, fingerprints, BullMQ retries and backoff, jobId dedupe, queue recovery after Redis outages, digest cache, `/health`, and the dedupe branch with MongoDB stubbed. Not yet run: anything that needs MongoDB. Decisions are in AGENTS.md. Next: Codex does step 5 (Docker) and, once `claude/api` is merged, steps 6–7; tests should cover the MongoDB paths first.
 
