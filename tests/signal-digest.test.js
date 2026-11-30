@@ -170,6 +170,51 @@ test('filters and limits lists, scopes access to the key, and validates inputs',
   await http.get('/unknown?title=Sample').expect(404, { error: { message: 'Route not found: GET /unknown' } });
 });
 
+test('validates occurredAt time zones and calendar dates', async () => {
+  const invalidFormats = [
+    'May 20, 2030',
+    '2030-05-20',
+    '2030-05-20T10:00:00',
+    '2030-02-28T24:00:00Z',
+    1905501600000,
+  ];
+  const invalidDates = [
+    '2030-02-31T10:00:00Z',
+    '2031-02-29T10:00:00Z',
+    '2030-13-01T00:00:00Z',
+  ];
+
+  for (const [values, message] of [
+    [invalidFormats, 'occurredAt must be an ISO timestamp with a time zone'],
+    [invalidDates, 'occurredAt is not a real date'],
+  ]) {
+    for (const occurredAt of values) {
+      const response = await api('post', '/signals').send(sample({ occurredAt }));
+      assert.equal(response.status, 400, JSON.stringify(occurredAt));
+      assert.equal(response.body.error.message, message, JSON.stringify(occurredAt));
+    }
+  }
+
+  const validDates = [
+    ['2030-05-20T10:00:00Z', '2030-05-20T10:00:00.000Z'],
+    ['2030-05-20T10:00Z', '2030-05-20T10:00:00.000Z'],
+    ['2030-05-20T10:00:00.123Z', '2030-05-20T10:00:00.123Z'],
+    ['2030-05-21T01:00:00+05:30', '2030-05-20T19:30:00.000Z'],
+    ['2032-02-29T10:00:00Z', '2032-02-29T10:00:00.000Z'],
+  ];
+  for (const [occurredAt, expectedUtc] of validDates) {
+    const signal = await postSignal({ occurredAt });
+    assert.equal(signal.occurredAt, expectedUtc, occurredAt);
+    await waitForSignal(signal._id);
+  }
+
+  const beforePost = Date.now();
+  const signal = await postSignal();
+  const occurredAt = Date.parse(signal.occurredAt);
+  assert.ok(occurredAt >= beforePost && occurredAt <= Date.now());
+  await waitForSignal(signal._id);
+});
+
 test('digest groups and tags processed signals, excludes duplicates and invalidates cache', async () => {
   const user = users[1];
   const first = await postSignal({ title: 'Sample deploy', externalId: 'digest-source-event' }, user);
