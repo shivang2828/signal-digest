@@ -73,3 +73,5 @@ and type. Stack: Node.js, Express 5, MongoDB, Redis, BullMQ, Docker.
 - At most 7 endpoints.
 - The README only describes features that are built.
 - Only fake data in code, tests, README examples and seed data.
+
+[codex] In progress — steps 5–7, branches codex/docker and codex/tests-docs, files: Dockerfile, .dockerignore, docker-compose.yml, tests/, README.md; hub notes/signal-digest.md on codex/signal-digest-notes
