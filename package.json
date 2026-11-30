@@ -1,0 +1,27 @@
+{
+  "name": "signal-digest",
+  "version": "0.1.0",
+  "description": "Collects signals from many sources, dedupes and tags them in a BullMQ worker, and serves a per-user digest.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch src/server.js",
+    "dev:worker": "node --watch src/worker.js",
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "bullmq": "^6.7.10",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "ioredis": "^6.1.0",
+    "mongoose": "^9.13.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
