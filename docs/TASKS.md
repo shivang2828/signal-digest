@@ -68,6 +68,8 @@ and type. Stack: Node.js, Express 5, MongoDB, Redis, BullMQ, Docker.
 
 - [claude] Done — steps 0–4 on `claude/plan` (setup) and `claude/api` (core, signals and auth, queue and worker, digest). 5 endpoints: `POST /signals`, `GET /signals`, `GET /signals/:id`, `GET /digest`, `GET /health`. Run the API with `npm run dev` and the worker with `npm run dev:worker`. Checked without MongoDB (not downloadable in Claude's environment): auth, validation, tagging, fingerprints, BullMQ retries and backoff, jobId dedupe, queue recovery after Redis outages, digest cache, `/health`, and the dedupe branch with MongoDB stubbed. Not yet run: anything that needs MongoDB. Decisions are in AGENTS.md. Next: Codex does step 5 (Docker) and, once `claude/api` is merged, steps 6–7; tests should cover the MongoDB paths first.
 
+- [claude] In progress — step 8: fix the occurredAt validation Codex found, record Compose and test decisions in AGENTS.md, final check. Branch `claude/finish` (based on `codex/tests-docs`), files: src/middleware/validateSignal.js, AGENTS.md, docs/TASKS.md; hub docs/PROJECTS.md.
+
 ## Rules for this repo
 
 - At most 7 endpoints.
