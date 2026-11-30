@@ -30,6 +30,23 @@ function readSlug(value, name) {
   return value;
 }
 
+// ISO 8601 with a time zone, for example 2030-05-20T10:00:00Z or
+// 2030-05-20T15:30:00+05:30. Without a zone the same text means different
+// moments on different servers, and the dedupe groups by UTC day.
+const TIMESTAMP = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
+
+function readTimestamp(value) {
+  const match = typeof value === 'string' && TIMESTAMP.exec(value);
+  if (!match) throw new AppError(400, 'occurredAt must be an ISO timestamp with a time zone');
+  // JavaScript turns 2030-02-31 into 3 March, so check the calendar date exists.
+  const [, year, month, day] = match.map(Number);
+  const calendar = new Date(Date.UTC(year, month - 1, day));
+  if (calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) {
+    throw new AppError(400, 'occurredAt is not a real date');
+  }
+  return new Date(value);
+}
+
 function validateSignal(req, _res, next) {
   const body = readFields(req.body, ['source', 'type', 'title', 'body', 'url', 'externalId', 'occurredAt']);
   const signal = {
@@ -47,13 +64,7 @@ function validateSignal(req, _res, next) {
   const externalId = readText(body.externalId, 'externalId', 200, true);
   if (externalId !== undefined) signal.externalId = externalId;
 
-  if (body.occurredAt === undefined) {
-    signal.occurredAt = new Date();
-  } else {
-    const date = typeof body.occurredAt === 'string' ? new Date(body.occurredAt) : null;
-    if (!date || Number.isNaN(date.getTime())) throw new AppError(400, 'occurredAt must be an ISO date');
-    signal.occurredAt = date;
-  }
+  signal.occurredAt = body.occurredAt === undefined ? new Date() : readTimestamp(body.occurredAt);
 
   req.validated = signal;
   next();
