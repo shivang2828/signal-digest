@@ -29,13 +29,15 @@ user's processed signals by source and type.
 ## Commands
 
 ```bash
+docker compose up --build              # api on :3000, worker, mongo, redis
+docker compose up -d mongo redis       # just the databases, for dev and tests
 cp .env.example .env
-npm run dev            # API on :3000 with auto-restart (needs MongoDB)
-npm run dev:worker     # BullMQ worker (needs MongoDB and Redis)
-npm test               # node:test
+npm run dev                            # API with auto-restart (needs MongoDB)
+npm run dev:worker                     # BullMQ worker (needs MongoDB and Redis)
+npm test                               # integration tests; need MongoDB and Redis
 ```
 
-Codex adds the Docker Compose commands in step 5.
+Tests read `TEST_MONGO_URI` and `TEST_REDIS_URL` (default: localhost, Redis DB 14).
 
 ## Structure
 
@@ -51,7 +53,9 @@ src/queue/         signalQueue.js (BullMQ queue and job options)
 src/app.js         builds the Express app without starting it
 src/server.js      API process: connects, syncs indexes, listens, shuts down
 src/worker.js      worker process: processes jobs, re-queues stuck pending signals
-tests/             node:test + Supertest (Codex, step 6)
+tests/             signal-digest.test.js (integration: real MongoDB and Redis,
+                   worker in-process), redis-proxy.js (cuts Redis for outage tests)
+Dockerfile, docker-compose.yml   one image for api and worker (Codex, step 5)
 ```
 
 ## Decisions
@@ -95,9 +99,21 @@ tests/             node:test + Supertest (Codex, step 6)
   key works by default; production refuses it unless `ALLOW_DEMO_KEY=true`.
 - **`/health`:** 503 when MongoDB is down; `degraded` when Redis or the worker is
   down (signals are still stored); the worker count comes from BullMQ.
-- **Verification so far (Claude, 30 Nov 2026):** MongoDB could not be downloaded
-  in Claude's environment, so steps 1–4 were checked without it: auth, validation,
-  tagging, fingerprints, queue retries and backoff, jobId dedupe, queue recovery
-  after a Redis outage, the digest cache, `/health` and the dedupe branch of
-  `processSignal` (MongoDB calls stubbed). The MongoDB paths (storing, listing,
-  the unique index, the digest aggregation) are first exercised by Codex's tests.
+- **`occurredAt` must be an ISO timestamp with a time zone** that is a real
+  calendar date. Without a zone, the same text means different moments on
+  different servers, and dedupe groups by UTC day. Codex found that the first
+  version accepted text such as "May 20, 2030"; fixed in step 8.
+- **One Docker image for the api and the worker** (Codex): Node 22 Alpine,
+  production dependencies only, runs as the non-root `node` user. Compose starts
+  them with different commands.
+- **Compose waits for MongoDB to be healthy, not Redis** (Codex), because the API
+  must start without Redis. It sets `ALLOW_DEMO_KEY=true` for the local demo and
+  publishes MongoDB and Redis on 127.0.0.1 only.
+- **Tests use a new MongoDB database per run and Redis DB 14** (Codex), and drop
+  the database afterwards. Use a Redis database no app uses, because the tests
+  and the app share the BullMQ queue name.
+- **Redis outages are tested through a TCP proxy** (`tests/redis-proxy.js`,
+  Codex) that cuts the app's connections, so the real Redis keeps running.
+- **Races and failures are forced by stubbing `Signal.findById`** (Codex): a
+  barrier makes two workers read the same pending copy before either writes,
+  and a throwing stub drives a job through all 5 attempts.
